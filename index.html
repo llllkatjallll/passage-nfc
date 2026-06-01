@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Passage NFC</title>
+    <title>Visitor Counter</title>
     <style>
         * {
             margin: 0;
@@ -24,343 +24,71 @@
         .container {
             background: white;
             border-radius: 20px;
-            padding: 40px;
+            padding: 60px 40px;
             max-width: 500px;
             width: 100%;
             box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-        }
-
-        h1 {
-            color: #333;
-            margin-bottom: 10px;
             text-align: center;
-        }
-
-        .subtitle {
-            color: #666;
-            text-align: center;
-            margin-bottom: 30px;
-            font-size: 14px;
         }
 
         .visitor-counter {
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             color: white;
-            padding: 20px;
+            padding: 40px;
             border-radius: 15px;
-            text-align: center;
-            margin-bottom: 30px;
             box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
         }
 
         .visitor-counter .label {
-            font-size: 14px;
+            font-size: 18px;
             opacity: 0.9;
-            margin-bottom: 5px;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
         }
 
         .visitor-counter .count {
-            font-size: 48px;
+            font-size: 72px;
             font-weight: bold;
-            margin: 10px 0;
+            margin: 20px 0;
         }
 
         .visitor-counter .subtext {
-            font-size: 12px;
+            font-size: 14px;
             opacity: 0.8;
-        }
-
-        .status {
-            padding: 15px;
-            border-radius: 10px;
-            margin-bottom: 20px;
-            text-align: center;
-            font-weight: 500;
-        }
-
-        .status.info {
-            background: #e3f2fd;
-            color: #1976d2;
-        }
-
-        .status.success {
-            background: #e8f5e9;
-            color: #388e3c;
-        }
-
-        .status.error {
-            background: #ffebee;
-            color: #c62828;
-        }
-
-        .status.warning {
-            background: #fff3e0;
-            color: #f57c00;
-        }
-
-        .button {
-            width: 100%;
-            padding: 15px;
-            border: none;
-            border-radius: 10px;
-            font-size: 16px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            margin-bottom: 10px;
-        }
-
-        .button.primary {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-        }
-
-        .button.primary:hover:not(:disabled) {
-            transform: translateY(-2px);
-            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
-        }
-
-        .button.secondary {
-            background: #f5f5f5;
-            color: #333;
-        }
-
-        .button.secondary:hover:not(:disabled) {
-            background: #e0e0e0;
-        }
-
-        .button:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-        }
-
-        .log {
-            background: #f8f9fa;
-            border-radius: 10px;
-            padding: 15px;
-            margin-top: 20px;
-            max-height: 200px;
-            overflow-y: auto;
-        }
-
-        .log-entry {
-            font-family: 'Courier New', monospace;
-            font-size: 12px;
-            color: #555;
-            margin-bottom: 5px;
-            padding: 5px;
-            border-left: 3px solid #667eea;
-            padding-left: 10px;
-        }
-
-        .log-entry .timestamp {
-            color: #999;
-            margin-right: 10px;
-        }
-
-        .nfc-icon {
-            text-align: center;
-            font-size: 64px;
-            margin-bottom: 20px;
         }
     </style>
 </head>
 <body>
     <div class="container">
-        <div class="nfc-icon">📱</div>
-        <h1>Passage NFC</h1>
-        <p class="subtitle">Web NFC Reader & Writer</p>
-        
         <div class="visitor-counter">
-            <div class="label">Total NFC Scans</div>
+            <div class="label">Total Visits</div>
             <div class="count" id="visitorCount">...</div>
-            <div class="subtext">People have scanned this NFC</div>
+            <div class="subtext">people have visited this page</div>
         </div>
-
-        <div id="status" class="status info">
-            Checking NFC support...
-        </div>
-
-        <button id="scanBtn" class="button primary" disabled>
-            Scan NFC Tag
-        </button>
-        
-        <button id="writeBtn" class="button primary" disabled>
-            Write to NFC Tag
-        </button>
-
-        <button id="clearBtn" class="button secondary">
-            Clear Log
-        </button>
-
-        <div class="log" id="log"></div>
     </div>
 
     <script>
-        const statusEl = document.getElementById('status');
-        const scanBtn = document.getElementById('scanBtn');
-        const writeBtn = document.getElementById('writeBtn');
-        const clearBtn = document.getElementById('clearBtn');
-        const logEl = document.getElementById('log');
         const visitorCountEl = document.getElementById('visitorCount');
-
-        let reader = null;
         
         // CountAPI configuration - change this namespace/key to make it unique for your project
         const COUNTER_NAMESPACE = 'passage-nfc';
         const COUNTER_KEY = 'scan-count';
         const COUNTER_API = `https://api.countapi.xyz/hit/${COUNTER_NAMESPACE}/${COUNTER_KEY}`;
-        const COUNTER_GET_API = `https://api.countapi.xyz/get/${COUNTER_NAMESPACE}/${COUNTER_KEY}`;
 
-        function log(message, type = 'info') {
-            const timestamp = new Date().toLocaleTimeString();
-            const entry = document.createElement('div');
-            entry.className = 'log-entry';
-            entry.innerHTML = `<span class="timestamp">[${timestamp}]</span>${message}`;
-            logEl.appendChild(entry);
-            logEl.scrollTop = logEl.scrollHeight;
-        }
-
-        function setStatus(message, type = 'info') {
-            statusEl.textContent = message;
-            statusEl.className = `status ${type}`;
-        }
-
-        async function incrementVisitorCount() {
+        async function incrementAndShowVisitorCount() {
             try {
                 const response = await fetch(COUNTER_API);
                 const data = await response.json();
                 visitorCountEl.textContent = data.value;
-                log(`Visitor count updated: ${data.value}`);
             } catch (error) {
-                log(`Error updating counter: ${error.message}`, 'error');
+                console.error('Error updating counter:', error);
                 visitorCountEl.textContent = 'Error';
             }
         }
 
-        async function getVisitorCount() {
-            try {
-                const response = await fetch(COUNTER_GET_API);
-                const data = await response.json();
-                visitorCountEl.textContent = data.value;
-            } catch (error) {
-                log(`Error fetching counter: ${error.message}`, 'error');
-                visitorCountEl.textContent = '0';
-            }
-        }
-
-        async function checkNFCSupport() {
-            if ('NDEFReader' in window) {
-                try {
-                    setStatus('NFC is supported! Ready to scan.', 'success');
-                    scanBtn.disabled = false;
-                    writeBtn.disabled = false;
-                    log('NFC support detected');
-                } catch (error) {
-                    setStatus('NFC supported but permission denied', 'warning');
-                    log(`Permission error: ${error.message}`, 'error');
-                }
-            } else {
-                setStatus('Web NFC is not supported on this device', 'error');
-                log('Web NFC not available. Try Chrome on Android.', 'error');
-            }
-        }
-
-        async function scanNFC() {
-            try {
-                setStatus('Scanning... Bring NFC tag close to device', 'info');
-                log('Starting NFC scan...');
-                
-                reader = new NDEFReader();
-                await reader.scan();
-                
-                log('Scan started successfully');
-                scanBtn.textContent = 'Stop Scanning';
-                scanBtn.onclick = stopScan;
-
-                reader.addEventListener('reading', ({ message, serialNumber }) => {
-                    setStatus('Tag detected!', 'success');
-                    log(`Tag serial: ${serialNumber}`);
-                    
-                    // Increment counter when NFC is scanned
-                    incrementVisitorCount();
-                    
-                    for (const record of message.records) {
-                        log(`Record type: ${record.recordType}`);
-                        
-                        if (record.recordType === 'text') {
-                            const textDecoder = new TextDecoder(record.encoding);
-                            const text = textDecoder.decode(record.data);
-                            log(`Text: ${text}`);
-                        } else if (record.recordType === 'url') {
-                            const textDecoder = new TextDecoder();
-                            const url = textDecoder.decode(record.data);
-                            log(`URL: ${url}`);
-                        } else {
-                            log(`Data: ${record.data}`);
-                        }
-                    }
-                });
-
-                reader.addEventListener('readingerror', () => {
-                    setStatus('Error reading NFC tag', 'error');
-                    log('Cannot read data from the NFC tag', 'error');
-                });
-
-            } catch (error) {
-                setStatus(`Error: ${error.message}`, 'error');
-                log(`Scan error: ${error.message}`, 'error');
-                scanBtn.textContent = 'Scan NFC Tag';
-                scanBtn.onclick = scanNFC;
-            }
-        }
-
-        function stopScan() {
-            if (reader) {
-                reader = null;
-                setStatus('Scan stopped', 'info');
-                log('Scanning stopped');
-                scanBtn.textContent = 'Scan NFC Tag';
-                scanBtn.onclick = scanNFC;
-            }
-        }
-
-        async function writeNFC() {
-            try {
-                const text = prompt('Enter text to write to NFC tag:');
-                if (!text) return;
-
-                setStatus('Ready to write... Bring NFC tag close', 'info');
-                log(`Preparing to write: "${text}"`);
-
-                const writer = new NDEFReader();
-                await writer.write({
-                    records: [{ recordType: "text", data: text }]
-                });
-
-                setStatus('Successfully written to NFC tag!', 'success');
-                log('Write successful!');
-
-            } catch (error) {
-                setStatus(`Write error: ${error.message}`, 'error');
-                log(`Write error: ${error.message}`, 'error');
-            }
-        }
-
-        function clearLog() {
-            logEl.innerHTML = '';
-            log('Log cleared');
-        }
-
-        // Initialize
-        scanBtn.onclick = scanNFC;
-        writeBtn.onclick = writeNFC;
-        clearBtn.onclick = clearLog;
-
-        // Load initial visitor count on page load
-        getVisitorCount();
-        checkNFCSupport();
-        log('Application initialized');
+        // Increment counter on page load
+        incrementAndShowVisitorCount();
     </script>
 </body>
 </html>
